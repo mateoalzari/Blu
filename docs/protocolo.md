@@ -22,6 +22,7 @@ Cada teléfono cumple dos roles al mismo tiempo: anuncia su presencia y acepta c
   - UUID del servicio: `0e872533-2c8c-4d6f-a36c-ee68d0b3a35b`
   - UUID de la característica de datos: `f968de51-3a4b-431f-994a-9020c1ddc5b4`
 - **Una sola característica de datos:** se escribe con *write without response* para enviar y se recibe con *notify*. Es lo más simple y rápido.
+- **Una sola conexión por vecino:** como cada teléfono es central y periférico a la vez, dos teléfonos podrían conectarse dos veces entre sí. Para evitarlo, cada teléfono genera un ID de conexión aleatorio de 8 bytes al iniciar la app y lo incluye en los datos de su anuncio BLE. Cuando dos teléfonos se ven, solo el que tiene el ID más bajo inicia la conexión como central; el otro espera. Los IDs se comparan como números de 8 bytes sin signo en big-endian. No se usa la dirección MAC, porque Android la cambia al azar. Este ID es distinto del ID del remitente: no está ligado a la clave y cambia cada vez que se abre la app.
 - **Conexiones simultáneas:** objetivo de 4 a 6 vecinos conectados. Si hay más cerca, se rotan cada tanto para que la red no quede en "islas".
 - **MTU:** se negocia el máximo posible (Android lo pide con `requestMtu(512)`; iOS lo negocia solo, suele quedar cerca de 185 bytes). El tamaño útil por escritura es MTU − 3 bytes.
 - **Fragmentación:** si un paquete no entra en una escritura, se parte en fragmentos numerados y el receptor los vuelve a armar. Los fragmentos incompletos se descartan a los 30 segundos.

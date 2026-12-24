@@ -14,12 +14,15 @@ La especificación completa está en `docs/protocolo.md`. Es la fuente de verdad
 - Toda la lógica de `protocol/` lleva tests automáticos (JUnit). Los tests tienen que pasar antes de dar una fase por terminada.
 - Nada de criptografía propia: usar solo libsodium (por ejemplo, Lazysodium en Android).
 - Pedir permiso antes de agregar cualquier biblioteca nueva.
+- Toda decisión que se tome y no esté en los documentos se anota en `CLAUDE.md` o en `docs/protocolo.md` antes de seguir.
 - La app es solo texto: nada de audio, imágenes, stickers ni video en los mensajes.
 - Al terminar cada fase, escribir en `docs/pruebas-fase-N.md` qué hay que probar a mano con los teléfonos, paso a paso.
 
 ## Stack
 
 - Android: Kotlin, Jetpack Compose, minSdk 26.
+- applicationId: `io.github.mateoalzari.blu`. Paquetes: `io.github.mateoalzari.blu.protocol` (módulo `protocol/`) e `io.github.mateoalzari.blu.app` (módulo `app/`).
+- Bibliotecas aprobadas: Kotlin, Android Gradle Plugin, AndroidX Core, Activity Compose, Compose (BOM y Material 3), Lifecycle ViewModel Compose, kotlinx-coroutines y JUnit.
 - Lógica del protocolo: módulo Kotlin puro (pensado para convertirse en Kotlin Multiplatform cuando llegue iOS).
 - iOS (fase 5): Swift y SwiftUI.
 
