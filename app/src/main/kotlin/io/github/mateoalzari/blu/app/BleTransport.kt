@@ -383,7 +383,7 @@ class BleTransport(
 
         // Android 12 o anterior: el valor se copia acá, antes de cambiar de hilo.
         @Deprecated("Deprecated in Java")
-        @Suppress("DEPRECATION")
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         override fun onCharacteristicChanged(
             g: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,

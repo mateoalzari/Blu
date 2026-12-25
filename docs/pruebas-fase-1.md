@@ -5,7 +5,7 @@ Qué se prueba: dos teléfonos Android con Blu se encuentran, se conectan y se m
 ## Estado de la verificación
 
 - [x] Tests automáticos de `protocol/`: 17 de 17 pasan.
-- [ ] La app Android compila. **Sin verificar:** el entorno donde se escribió no tenía acceso al SDK de Android ni a las bibliotecas de Google. Es lo primero que hay que hacer (paso 1).
+- [x] La app Android compila (`assembleDebug`) y lint no da errores. Quedan 3 advertencias menores; una es que la app todavía no tiene ícono. Se compiló en Linux: falta repetirlo en la PC con Windows (paso 1).
 - [ ] Pruebas con dos teléfonos: todo lo que sigue. El Bluetooth no se puede probar en un emulador.
 
 ## Qué hace falta
