@@ -102,7 +102,10 @@ Límite conocido: un atacante con varios teléfonos repartidos por el lugar pued
 No hay cuentas: cada teléfono genera sus propias claves la primera vez que abre la app. La regla de oro es no inventar criptografía propia y usar solo bibliotecas probadas (libsodium en ambas plataformas, o CryptoKit en iOS).
 
 - **Clave de firma (Ed25519):** identifica a la persona y firma cada mensaje, así nadie puede hacerse pasar por otro.
-  - La clave se guarda en el almacenamiento privado de la app, fuera de las copias de seguridad. Al desinstalar la app se pierde.
+  - **Cómo se guarda en Android:** cifrada con AES-256-GCM, en el almacenamiento privado de la app. La clave de cifrado vive en Android Keystore y no se puede extraer. No se guarda la clave Ed25519 directamente en Keystore porque eso recién existe desde Android 13. Para firmar, la clave se descifra en la memoria de la app.
+  - **Copias de seguridad:** la app no participa del backup de Google ni del traspaso a otro teléfono (`allowBackup="false"` y `dataExtractionRules` que excluye todo). La clave está además en la carpeta que Android nunca copia.
+  - **Pérdida:** al desinstalar la app o borrar sus datos, la identidad se pierde. Si el archivo está dañado o falta la clave de Keystore, se crea una identidad nueva. Ante cualquier otro error de Keystore, la app no la reemplaza.
+  - **"Firma válida" no es "verificado":** la app dice "firma válida" cuando la firma corresponde a la clave del remitente. "Verificado" se reserva para las personas confirmadas en persona por QR.
 - **Clave de cifrado (X25519):** se usa para acordar una clave secreta con otra persona.
 - **Apodo:** texto libre elegido por el usuario. No es único ni verificado; la identidad real es la clave.
 - **Mensajes públicos:** van firmados pero sin cifrar, porque son para todos.

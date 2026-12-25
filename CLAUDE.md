@@ -12,7 +12,7 @@ La especificación completa está en `docs/protocolo.md`. Es la fuente de verdad
   - `protocol/`: lógica del protocolo (paquetes, firma, deduplicación, TTL, límites de spam) en Kotlin puro, sin dependencias de Android ni de Bluetooth.
   - `app/`: la app Android, con el transporte BLE y la interfaz.
 - Toda la lógica de `protocol/` lleva tests automáticos (JUnit). Los tests tienen que pasar antes de dar una fase por terminada.
-- Nada de criptografía propia: usar solo libsodium (por ejemplo, Lazysodium en Android).
+- Nada de criptografía propia: usar solo libsodium (por ejemplo, Lazysodium en Android). Única excepción: Android Keystore, para cifrar la clave privada guardada en el teléfono.
 - Pedir permiso antes de agregar cualquier biblioteca nueva.
 - Toda decisión que se tome y no esté en los documentos se anota en `CLAUDE.md` o en `docs/protocolo.md` antes de seguir.
 - La app es solo texto: nada de audio, imágenes, stickers ni video en los mensajes.

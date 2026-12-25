@@ -64,7 +64,7 @@ private fun statusText(state: ChatUiState): String = when (val link = state.link
 
 private fun identityText(state: ChatUiState): String {
     val peer = when {
-        state.peerId != null -> "${state.peerId} (firma verificada)"
+        state.peerId != null -> "${state.peerId} (firma válida)"
         state.connected -> "esperando su clave…"
         else -> "—"
     }

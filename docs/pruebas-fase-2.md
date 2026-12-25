@@ -7,7 +7,8 @@ Qué se prueba: los mensajes viajan en paquetes con la cabecera del protocolo, f
 - [x] Tests automáticos de `protocol/`: 45 de 45 pasan. Usan libsodium de verdad, con vectores oficiales de Ed25519 y SHA-256.
 - [x] La app compila (`assembleDebug`) y lint no da errores. Se compiló en Linux.
 - [ ] Compilar en la PC con Windows.
-- [ ] Todo lo que sigue, con dos teléfonos. En especial, que libsodium cargue en un teléfono: los tests usan la variante de Java y la app, la de Android.
+- [x] En un emulador con Android 9, sin Bluetooth: libsodium carga, la clave se guarda cifrada, el ID se mantiene al reabrir la app y, si el archivo está dañado, se crea otra identidad sin que la app se cierre.
+- [ ] Todo lo que sigue, con dos teléfonos.
 
 ## 1. Instalar
 
@@ -26,11 +27,11 @@ Si el teléfono tiene una versión compilada en otra máquina, Android no deja i
 
 ## 2. Identidad
 
-- [ ] Al conectarse, cada teléfono muestra el ID del otro con "(firma verificada)". Coincide con el "Tu ID" que muestra el otro.
+- [ ] Al conectarse, cada teléfono muestra el ID del otro con "(firma válida)". Coincide con el "Tu ID" que muestra el otro.
 - [ ] Cerrar la app del todo y volver a abrirla: "Tu ID" no cambia.
 - [ ] Reiniciar el teléfono: "Tu ID" no cambia.
 
-Desinstalar la app borra la clave, así que ahí sí cambia.
+Desinstalar la app borra la clave, así que ahí sí cambia. También cambia **una sola vez** al actualizar desde el primer APK de la fase 2: guardaba la clave sin cifrar, y esa clave se descarta.
 
 ## 3. Mensajes firmados
 
