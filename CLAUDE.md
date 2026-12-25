@@ -25,6 +25,8 @@ La especificación completa está en `docs/protocolo.md`. Es la fuente de verdad
 - Bibliotecas aprobadas: Kotlin, Android Gradle Plugin, AndroidX Core, Activity Compose, Compose (BOM y Material 3), Lifecycle ViewModel Compose, kotlinx-coroutines y JUnit.
 - Lógica del protocolo: módulo Kotlin puro (pensado para convertirse en Kotlin Multiplatform cuando llegue iOS).
 - iOS (fase 5): Swift y SwiftUI.
+- Compilación: JDK 17 o superior, compileSdk y targetSdk 36. Las versiones de las bibliotecas están en `gradle/libs.versions.toml`.
+- Comando de verificación: `.\gradlew.bat :protocol:test :app:assembleDebug :app:lintDebug`.
 
 ## Entorno
 
