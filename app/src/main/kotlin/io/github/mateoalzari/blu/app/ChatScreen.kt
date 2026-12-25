@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.mateoalzari.blu.protocol.Packet
 
 @Composable
 fun ChatScreen(
@@ -40,6 +41,7 @@ fun ChatScreen(
             Text("Blu", style = MaterialTheme.typography.headlineSmall)
             if (state.permissionsGranted) {
                 Text(statusText(state), style = MaterialTheme.typography.bodyMedium)
+                Text(identityText(state), style = MaterialTheme.typography.bodySmall)
                 Messages(state.messages, Modifier.weight(1f))
                 Composer(state, onDraftChange, onSend)
             } else {
@@ -58,6 +60,15 @@ private fun statusText(state: ChatUiState): String = when (val link = state.link
         else "Buscando un teléfono cerca…"
     LinkState.Connecting -> "Conectando…"
     is LinkState.Connected -> "Conectado · MTU ${link.mtu}"
+}
+
+private fun identityText(state: ChatUiState): String {
+    val peer = when {
+        state.peerId != null -> "${state.peerId} (firma verificada)"
+        state.connected -> "esperando su clave…"
+        else -> "—"
+    }
+    return "Tu ID: ${state.ownId}\nEl otro: $peer"
 }
 
 @Composable
@@ -104,8 +115,7 @@ private fun Bubble(message: ChatMessage) {
 
 @Composable
 private fun Composer(state: ChatUiState, onDraftChange: (String) -> Unit, onSend: () -> Unit) {
-    val max = state.maxBytes
-    val tooLong = max != null && state.draftBytes > max
+    val max = Packet.MAX_CONTENT_BYTES
     state.notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -116,8 +126,8 @@ private fun Composer(state: ChatUiState, onDraftChange: (String) -> Unit, onSend
             onValueChange = onDraftChange,
             modifier = Modifier.weight(1f),
             label = { Text("Mensaje") },
-            supportingText = { if (max != null) Text("${state.draftBytes} / $max bytes") },
-            isError = tooLong,
+            supportingText = { Text("${state.draftBytes} / $max bytes") },
+            isError = state.draftBytes > max,
             maxLines = 4,
         )
         // Si es muy largo el botón sigue activo: al tocarlo, el aviso explica por qué no sale.

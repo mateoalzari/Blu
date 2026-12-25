@@ -22,10 +22,11 @@ La especificación completa está en `docs/protocolo.md`. Es la fuente de verdad
 
 - Android: Kotlin, Jetpack Compose, minSdk 26.
 - applicationId: `io.github.mateoalzari.blu`. Paquetes: `io.github.mateoalzari.blu.protocol` (módulo `protocol/`) e `io.github.mateoalzari.blu.app` (módulo `app/`).
-- Bibliotecas aprobadas: Kotlin, Android Gradle Plugin, AndroidX Core, Activity Compose, Compose (BOM y Material 3), Lifecycle ViewModel Compose, kotlinx-coroutines y JUnit.
+- Bibliotecas aprobadas: Kotlin, Android Gradle Plugin, AndroidX Core, Activity Compose, Compose (BOM y Material 3), Lifecycle ViewModel Compose, kotlinx-coroutines, JUnit y Lazysodium (firma y hash).
+- Lazysodium: la app usa `lazysodium-android` y los tests de `protocol/` usan `lazysodium-java`. Las dos necesitan JNA, que entra solo como dependencia suya. El código que las llama es uno solo, `SodiumCrypto`, en `protocol/`.
 - Lógica del protocolo: módulo Kotlin puro (pensado para convertirse en Kotlin Multiplatform cuando llegue iOS).
 - iOS (fase 5): Swift y SwiftUI.
-- Compilación: JDK 17 o superior, compileSdk y targetSdk 36. Las versiones de las bibliotecas están en `gradle/libs.versions.toml`.
+- Compilación: JDK 21 (lo pide Lazysodium; es el que trae Android Studio), compileSdk y targetSdk 36. Las versiones de las bibliotecas están en `gradle/libs.versions.toml`.
 - Comando de verificación: `.\gradlew.bat :protocol:test :app:assembleDebug :app:lintDebug`.
 
 ## Entorno

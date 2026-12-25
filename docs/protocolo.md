@@ -52,6 +52,22 @@ Todo paquete tiene una cabecera fija de 30 bytes, seguida del contenido y de una
 
 El TTL queda fuera de la firma porque cada teléfono que reenvía lo baja en 1. Límite de contenido para la v0.1: 1.024 bytes.
 
+Reglas de lectura y escritura:
+
+- **Qué se firma:** los bytes del paquete tal como viajan, desde la versión hasta el campo anterior a la firma, sacando el byte del TTL (no se reemplaza por cero: se omite).
+- **Qué se descarta:** una versión distinta de 1, un tipo que no está en la tabla, un flag desconocido, un contenido de más de 1.024 bytes o un largo que no coincide exactamente con los bytes recibidos.
+- **Tamaño máximo de un paquete:** 30 + 1.024 + 8 + 64 = 1.126 bytes.
+
+### Fragmentos
+
+Un paquete que no entra en una escritura se manda como varios paquetes de tipo 0x06. La fragmentación es entre dos vecinos: el que recibe arma el paquete entero y, cuando haya mesh, lo vuelve a partir según el MTU de cada conexión.
+
+- **Cabecera:** la normal de 30 bytes, con el flag de fragmento y sin los de destinatario ni firma. El TTL, el timestamp, el ID de mensaje y el ID del remitente se copian del paquete original.
+- **Contenido:** número de fragmento (1 byte, desde 0), total de fragmentos (1 byte) y un pedazo de los bytes del paquete original.
+- **Firma:** los fragmentos no se firman por separado. La firma va dentro del paquete original y se verifica al terminar de armarlo.
+- **MTU mínimo:** 36, para que entre al menos 1 byte útil. Como el total entra en 1 byte, hay hasta 255 fragmentos; un paquete del tamaño máximo necesita un MTU de 40 o más.
+- **Armado:** los fragmentos pueden llegar en cualquier orden. Los 30 segundos se cuentan desde el primero que llega. Se arman hasta 8 paquetes a la vez por vecino; si empieza otro, se descarta el más viejo.
+
 ## Enrutamiento
 
 La v0.1 usa inundación controlada: cada teléfono reenvía lo que recibe a sus vecinos, con límites para no saturar la red. No hay tablas de rutas; es simple y funciona bien cuando hay mucha gente cerca.
@@ -86,6 +102,7 @@ Límite conocido: un atacante con varios teléfonos repartidos por el lugar pued
 No hay cuentas: cada teléfono genera sus propias claves la primera vez que abre la app. La regla de oro es no inventar criptografía propia y usar solo bibliotecas probadas (libsodium en ambas plataformas, o CryptoKit en iOS).
 
 - **Clave de firma (Ed25519):** identifica a la persona y firma cada mensaje, así nadie puede hacerse pasar por otro.
+  - La clave se guarda en el almacenamiento privado de la app, fuera de las copias de seguridad. Al desinstalar la app se pierde.
 - **Clave de cifrado (X25519):** se usa para acordar una clave secreta con otra persona.
 - **Apodo:** texto libre elegido por el usuario. No es único ni verificado; la identidad real es la clave.
 - **Mensajes públicos:** van firmados pero sin cifrar, porque son para todos.
@@ -105,6 +122,10 @@ Limitación conocida: el ID del remitente viaja visible, así que alguien que es
 | 0x05 | Confirmación de entrega | Sí | Avisa que un mensaje privado llegó |
 | 0x06 | Fragmento | Según el original | Pedazo de un paquete grande |
 | 0x07 | Salida | No | "Me voy": los vecinos lo borran de su lista |
+
+**Contenido del anuncio (0x01) en la fase 2:** solo los 32 bytes de la clave pública Ed25519. Va firmado con esa misma clave y sale con TTL 4, como los mensajes públicos. El que lo recibe comprueba que el ID del remitente sea el hash de esa clave. El perfil y la clave de cifrado se agregan en otra fase, y ahí cambia este formato.
+
+**Contenido del mensaje público (0x02):** el texto en UTF-8. Tiene que venir firmado; si no tiene firma, o si todavía no llegó el anuncio con la clave de quien lo manda, se descarta.
 
 ## Perfil y personalización
 
@@ -140,6 +161,9 @@ El prototipo arranca en Android (Kotlin) y el código lo escribe Claude Code a p
   - El Bluetooth se usa solo con la app en primer plano: al salir de la app se corta la conexión y al volver se busca de nuevo.
   - "Enviado" quiere decir que el teléfono entregó el mensaje a su Bluetooth, no que el otro lo recibió: *write without response* y *notify* no confirman la llegada.
 - [ ] **Fase 2, formato y firma:** paquetes con la cabecera de este documento y firma Ed25519.
+  - La app manda su anuncio al conectar y cada 60 segundos, y todo texto sale como mensaje público firmado.
+  - Los mensajes todavía no se reenvían ni se deduplican (fase 3). Los tipos 0x03, 0x04, 0x05 y 0x07 se reconocen pero se ignoran.
+  - No es compatible con la fase 1: los dos teléfonos tienen que tener la versión nueva.
 - [ ] **Fase 3, mesh:** con 4 o 5 teléfonos en fila (A no ve a E), un mensaje de A llega a E saltando por el medio.
 - [ ] **Fase 4, privados:** handshake Noise XX y mensajes cifrados de punta a punta.
 - [ ] **Fase 5, iOS:** app en Swift que habla con la de Android usando el mismo protocolo.

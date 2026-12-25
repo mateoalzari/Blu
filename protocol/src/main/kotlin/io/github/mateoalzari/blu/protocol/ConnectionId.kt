@@ -16,8 +16,7 @@ value class ConnectionId(val value: ULong) : Comparable<ConnectionId> {
     /** Solo inicia la conexión el que tiene el ID más bajo; el otro espera. */
     fun initiatesConnectionTo(other: ConnectionId): Boolean = this < other
 
-    fun toBytes(): ByteArray =
-        ByteArray(SIZE_BYTES) { i -> (value shr (8 * (SIZE_BYTES - 1 - i))).toByte() }
+    fun toBytes(): ByteArray = ByteArray(SIZE_BYTES).also { it.putBigEndian(0, value) }
 
     companion object {
         const val SIZE_BYTES = 8
@@ -26,9 +25,7 @@ value class ConnectionId(val value: ULong) : Comparable<ConnectionId> {
             ConnectionId(random.nextLong().toULong())
 
         /** Devuelve null si los datos no miden exactamente 8 bytes. */
-        fun fromBytes(bytes: ByteArray): ConnectionId? {
-            if (bytes.size != SIZE_BYTES) return null
-            return ConnectionId(bytes.fold(0uL) { acc, b -> (acc shl 8) or b.toUByte().toULong() })
-        }
+        fun fromBytes(bytes: ByteArray): ConnectionId? =
+            if (bytes.size == SIZE_BYTES) ConnectionId(bytes.readBigEndian(0)) else null
     }
 }

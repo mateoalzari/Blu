@@ -47,7 +47,7 @@ sealed interface LinkState {
 }
 
 /**
- * Transporte BLE de la fase 1: un solo vecino a la vez. Mueve bytes; no sabe qué significan.
+ * Transporte BLE: por ahora, un solo vecino a la vez. Mueve bytes; no sabe qué significan.
  *
  * Todo el estado se toca solo en el hilo principal: los callbacks de Bluetooth, que llegan en
  * otros hilos, pasan primero por [handler]. Hay que tener los permisos antes de llamar a [start].
@@ -62,9 +62,9 @@ class BleTransport(
         fun onState(state: LinkState)
         fun onReceived(bytes: ByteArray)
 
-        /** El mensaje se entregó al Bluetooth de este teléfono. No confirma que haya llegado. */
-        fun onSent(bytes: ByteArray)
-        fun onSendFailed(bytes: ByteArray)
+        /** El envío entero se entregó al Bluetooth de este teléfono. No confirma que haya llegado. */
+        fun onSent(sendId: Long)
+        fun onSendFailed(sendId: Long)
     }
 
     private sealed interface Link {
@@ -99,7 +99,12 @@ class BleTransport(
     private var lastScanStart: Long? = null
     private var advertiser: BluetoothLeAdvertiser? = null
 
-    private val outbox = ArrayDeque<ByteArray>()
+    /** Un paquete que sale en una o más escrituras. */
+    private class Outgoing(val id: Long, val writes: List<ByteArray>) {
+        var next = 0
+    }
+
+    private val outbox = ArrayDeque<Outgoing>()
     private var sending = false
 
     // --- Encendido y apagado ---
@@ -448,7 +453,7 @@ class BleTransport(
             value: ByteArray,
         ) = onMain {
             val subscribes = value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-            // En la fase 1 hay un solo vecino: si ya hay uno, o se está conectando, se rechaza.
+            // Por ahora hay un solo vecino: si ya hay uno, o se está conectando, se rechaza.
             val busy = gatt != null || (link != null && !isPeer(device))
             val accepted = !preparedWrite && !(subscribes && busy)
             if (responseNeeded) {
@@ -473,7 +478,7 @@ class BleTransport(
             offset: Int,
             value: ByteArray,
         ) = onMain {
-            // Todo mensaje llega en una sola escritura sin respuesta; lo demás no es de Blu.
+            // Blu escribe siempre sin respuesta y sin partir la escritura; lo demás no es de Blu.
             if (responseNeeded) {
                 server?.sendResponse(
                     device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, 0, null,
@@ -505,30 +510,35 @@ class BleTransport(
         sending = false
         val pending = outbox.toList()
         outbox.clear()
-        pending.forEach(listener::onSendFailed)
+        pending.forEach { listener.onSendFailed(it.id) }
     }
 
-    /** Los envíos van de a uno: Android rechaza una escritura si la anterior no terminó. */
-    fun send(bytes: ByteArray) {
+    /**
+     * Manda [writes] en orden. Si una falla, se abandona el resto y el envío [id] cuenta como
+     * fallido. Los envíos van de a uno: Android rechaza una escritura si la anterior no terminó.
+     */
+    fun send(id: Long, writes: List<ByteArray>) {
+        require(writes.isNotEmpty())
         if (link == null) {
-            listener.onSendFailed(bytes)
+            listener.onSendFailed(id)
             return
         }
-        outbox.addLast(bytes)
+        outbox.addLast(Outgoing(id, writes))
         sendNext()
     }
 
     private fun sendNext() {
         while (!sending) {
-            val next = outbox.firstOrNull() ?: return
-            sending = when (val current = link) {
-                is Link.AsCentral -> current.gatt.writeNoResponse(current.data, next)
-                is Link.AsPeripheral -> notify(current.device, next)
+            val current = outbox.firstOrNull() ?: return
+            val bytes = current.writes[current.next]
+            sending = when (val link = link) {
+                is Link.AsCentral -> link.gatt.writeNoResponse(link.data, bytes)
+                is Link.AsPeripheral -> notify(link.device, bytes)
                 null -> false
             }
             if (!sending) {
                 outbox.removeFirst()
-                listener.onSendFailed(next)
+                listener.onSendFailed(current.id)
             }
         }
     }
@@ -536,8 +546,15 @@ class BleTransport(
     private fun sendFinished(success: Boolean) {
         if (!sending) return
         sending = false
-        val bytes = outbox.removeFirst()
-        if (success) listener.onSent(bytes) else listener.onSendFailed(bytes)
+        val current = outbox.first()
+        current.next++
+        if (!success) {
+            outbox.removeFirst()
+            listener.onSendFailed(current.id)
+        } else if (current.next == current.writes.size) {
+            outbox.removeFirst()
+            listener.onSent(current.id)
+        }
         sendNext()
     }
 
