@@ -6,7 +6,17 @@ Qué se prueba: dos teléfonos Android con Blu se encuentran, se conectan y se m
 
 - [x] Tests automáticos de `protocol/`: 17 de 17 pasan.
 - [x] La app Android compila (`assembleDebug`) y lint no da errores. Quedan 3 advertencias menores; una es que la app todavía no tiene ícono. Se compiló en Linux: falta repetirlo en la PC con Windows (paso 1).
-- [ ] Pruebas con dos teléfonos: todo lo que sigue. El Bluetooth no se puede probar en un emulador.
+- [ ] Pruebas con dos teléfonos: hechas en parte (ver los resultados).
+
+## Resultados con teléfonos reales
+
+Anotados el 2026-12-25. Dos teléfonos; uno es el Redmi Note 11.
+
+- [x] Se conectan y se mandan mensajes, emojis incluidos.
+- [x] Al salir de la app en un teléfono, la conexión se corta (es lo esperado) y al volver se reconecta sola.
+- [ ] **Pendiente antes de la fase 3:** medir el alcance (paso 7). A simple vista es bueno, pero no se midió con exactitud.
+
+Las casillas de los pasos de abajo que siguen vacías son pruebas de las que no hay un resultado anotado.
 
 ## Qué hace falta
 
@@ -43,7 +53,7 @@ En cada teléfono:
 1. Cerrá Blu en los dos teléfonos y ponelos a un metro.
 2. Abrí Blu en los dos y medí cuánto tardan.
 
-- [ ] Los dos pasan a "Conectado" sin tocar nada.
+- [x] Los dos pasan a "Conectado" sin tocar nada.
 - [ ] Los dos muestran el mismo MTU.
 - [ ] Repetilo 5 veces, cerrando la app del todo cada vez. El ID de conexión cambia en cada apertura, así que a veces inicia uno y a veces el otro. El que inicia muestra "Conectando…" antes de "Conectado"; conviene ver al menos una vez a cada teléfono en ese papel.
 
@@ -81,12 +91,14 @@ Después de un corte, la búsqueda puede tardar hasta 7 segundos en arrancar: An
 
 - [ ] Apagar el Bluetooth de A: A avisa que está apagado y B vuelve a buscar.
 - [ ] Prenderlo de nuevo: se reconectan solos.
-- [ ] Salir de Blu en A con el botón de inicio: B vuelve a buscar. Al volver a A se reconectan.
+- [x] Salir de Blu en A con el botón de inicio: B vuelve a buscar. Al volver a A se reconectan.
 - [ ] Girar la pantalla: no se corta la conexión ni se pierden los mensajes.
 - [ ] Solo en Android 11 o anterior: con la ubicación apagada, mientras busca, la app pide prenderla.
 - [ ] Si hay un tercer teléfono: abrir Blu ahí no corta la conexión de los otros dos.
 
 ## 7. Distancia máxima
+
+**Pendiente. Hay que medirla antes de la fase 3.**
 
 Al aire libre y con vista directa. A queda quieto y B se aleja, mandando un mensaje numerado cada 5 metros.
 
