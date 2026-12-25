@@ -22,9 +22,13 @@ Cada teléfono cumple dos roles al mismo tiempo: anuncia su presencia y acepta c
   - UUID del servicio: `0e872533-2c8c-4d6f-a36c-ee68d0b3a35b`
   - UUID de la característica de datos: `f968de51-3a4b-431f-994a-9020c1ddc5b4`
 - **Una sola característica de datos:** se escribe con *write without response* para enviar y se recibe con *notify*. Es lo más simple y rápido.
-- **Una sola conexión por vecino:** como cada teléfono es central y periférico a la vez, dos teléfonos podrían conectarse dos veces entre sí. Para evitarlo, cada teléfono genera un ID de conexión aleatorio de 8 bytes al iniciar la app y lo incluye en los datos de su anuncio BLE. Cuando dos teléfonos se ven, solo el que tiene el ID más bajo inicia la conexión como central; el otro espera. Los IDs se comparan como números de 8 bytes sin signo en big-endian. No se usa la dirección MAC, porque Android la cambia al azar. Este ID es distinto del ID del remitente: no está ligado a la clave y cambia cada vez que se abre la app.
+- **Una sola conexión por vecino:** como cada teléfono es central y periférico a la vez, dos teléfonos podrían conectarse dos veces entre sí. Para evitarlo, cada teléfono genera un ID de conexión aleatorio de 8 bytes al iniciar la app y lo publica en la scan response de su anuncio BLE (ver el punto siguiente). Cuando dos teléfonos se ven, solo el que tiene el ID más bajo inicia la conexión como central; el otro espera. Los IDs se comparan como números de 8 bytes sin signo en big-endian. No se usa la dirección MAC, porque Android la cambia al azar. Este ID es distinto del ID del remitente: no está ligado a la clave y cambia cada vez que se abre la app.
+- **Reparto entre anuncio y scan response:** cada uno de esos dos paquetes admite 31 bytes, así que los datos se reparten:
+  - Anuncio: flags (3 bytes) + UUID del servicio de 128 bits (2 de encabezado + 16 = 18 bytes). Total: 21 bytes.
+  - Scan response: el ID de conexión como *service data* del UUID del servicio (2 de encabezado + 16 de UUID + 8 de ID). Total: 26 bytes.
+  - El escaneo tiene que ser activo, porque la scan response solo llega si se la pide. Si un resultado llega sin el ID de conexión, se ignora y se espera el siguiente.
 - **Conexiones simultáneas:** objetivo de 4 a 6 vecinos conectados. Si hay más cerca, se rotan cada tanto para que la red no quede en "islas".
-- **MTU:** se negocia el máximo posible (Android lo pide con `requestMtu(512)`; iOS lo negocia solo, suele quedar cerca de 185 bytes). El tamaño útil por escritura es MTU − 3 bytes.
+- **MTU:** se negocia el máximo posible (Android lo pide con `requestMtu(512)`; iOS lo negocia solo, suele quedar cerca de 185 bytes). El tamaño útil por escritura es MTU − 3 bytes, con un tope de 512 bytes: es el máximo que BLE permite para el valor de una característica, y Android 14 o superior negocia un MTU de 517 aunque se pida 512.
 - **Fragmentación:** si un paquete no entra en una escritura, se parte en fragmentos numerados y el receptor los vuelve a armar. Los fragmentos incompletos se descartan a los 30 segundos.
 - **iOS en segundo plano:** el anuncio pierde el UUID visible y el escaneo es más lento. Para la v0.1 asumimos la app abierta en primer plano, que es lo normal en un recital.
 
@@ -131,7 +135,10 @@ El prototipo arranca en Android (Kotlin) y el código lo escribe Claude Code a p
 
 - [ ] **Fase 1, dos teléfonos:** se descubren, se conectan y se mandan texto sin cifrar.
   - Formato de la fase 1: el texto viaja como UTF-8 tal cual, en una sola escritura, sin cabecera ni fragmentación (eso llega en la fase 2).
-  - El límite se cuenta en bytes, no en caracteres, y se calcula con el MTU negociado de verdad: MTU − 3 bytes. Si el texto no entra, la interfaz muestra un aviso y no lo manda.
+  - El límite se cuenta en bytes, no en caracteres, y se calcula con el MTU negociado de verdad: MTU − 3 bytes, con el tope de 512. Si el texto no entra, la interfaz muestra un aviso y no lo manda.
+  - Un solo vecino a la vez: al conectarse, el teléfono deja de anunciarse y de buscar; si la conexión se corta, vuelve a hacer las dos cosas. Los 4 a 6 vecinos llegan con la mesh (fase 3).
+  - El Bluetooth se usa solo con la app en primer plano: al salir de la app se corta la conexión y al volver se busca de nuevo.
+  - "Enviado" quiere decir que el teléfono entregó el mensaje a su Bluetooth, no que el otro lo recibió: *write without response* y *notify* no confirman la llegada.
 - [ ] **Fase 2, formato y firma:** paquetes con la cabecera de este documento y firma Ed25519.
 - [ ] **Fase 3, mesh:** con 4 o 5 teléfonos en fila (A no ve a E), un mensaje de A llega a E saltando por el medio.
 - [ ] **Fase 4, privados:** handshake Noise XX y mensajes cifrados de punta a punta.
@@ -161,3 +168,4 @@ Antes de lanzar la fase 4 al público, conviene que alguien con experiencia en s
 - ¿Se agrega un modo híbrido que use internet cuando hay señal?
 - ¿Licencia de código abierto o código cerrado?
 - Nombre de la app (nombre de trabajo: Blu).
+- ¿Cómo publica iOS su ID de conexión? CoreBluetooth solo deja anunciar el nombre local y los UUID de servicio, no *service data*, así que el reparto actual no se puede usar tal cual en un iPhone. Hay que definirlo antes de la fase 5.
